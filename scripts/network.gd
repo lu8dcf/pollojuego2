@@ -601,7 +601,31 @@ func leave_server():
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 	GlobalJuego.resetear_estado_partida()
+	await _limpiar_todo_antes_de_recargar()
 	get_tree().reload_current_scene()
+
+
+func _limpiar_todo_antes_de_recargar() -> void:
+	# 1. Destruir el lobby si existe
+	var lobby = get_tree().get_first_node_in_group("lobby")
+	if lobby and is_instance_valid(lobby):
+		lobby.queue_free()
+
+	# 2. Destruir el mundo si existe
+	var mundo = obtener_mundo_actual()
+	if mundo and is_instance_valid(mundo):
+		mundo.queue_free()
+
+	# 3. Cualquier otro "CanvasLayer" de UI de partida que se haya agregado
+	#    a root (por ejemplo pantalla_carga, pantalla_perder, etc.)
+	for child in get_tree().root.get_children():
+		if child == get_tree().current_scene:
+			continue  # no destruir la escena actual
+		if child is CanvasLayer and child.name in ["PantallaCarga", "PantallaPerder", "Lobby"]:
+			child.queue_free()
+
+	# 4. Esperar un frame para que queue_free() se procese
+	await get_tree().process_frame
 
 # MANEJO DE ERRORES:
 

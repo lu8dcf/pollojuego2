@@ -102,7 +102,8 @@ func _ready() -> void:
 func conectar_verificar_botones() -> void:
 	await get_tree().create_timer(0.5).timeout
 	$".".show()
-	
+	if GlobalJuego.un_jugador:
+		es_mi_panel = true
 	# TODOS LOS BOTONES SOLO SE MUESTRAN SI ES EL PANEL CORRESPONDIENTE
 	if cambiar_adelante_opcion:
 		cambiar_adelante_opcion.disabled = not es_mi_panel
