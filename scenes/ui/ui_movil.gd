@@ -11,13 +11,18 @@ extends CanvasLayer
 @onready var touch_button_arma_6: TouchScreenButton = %TouchButtonArma6
 
 func _ready() -> void:
-	if OS.has_feature("mobile"):
-		layer = 100
-		visible = true
-		await get_tree().process_frame
-		GlobalSignal.enviar_joystick.emit(joystick)
-		
-	else:
-		layer = 1
-		visible = false
-		
+	#if OS.has_feature("mobile") and GlobalJuego.fase_actual == GlobalJuego.FaseJuego.OLEADA:
+		#layer = 100
+		#visible = true
+		#await get_tree().process_frame
+		#GlobalSignal.enviar_joystick.emit(joystick)
+		#
+	#else:
+		#layer = 1
+		#visible = false
+		#
+	layer = 100
+	# Inicialmente oculto; PlayerUI decidirá si mostrarlo.
+	visible = false
+	await get_tree().process_frame
+	GlobalSignal.enviar_joystick.emit(joystick)
