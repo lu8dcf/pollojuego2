@@ -25,6 +25,11 @@ func _ready() -> void:
 	# Configurar la cámara
 	if menu_camera:
 		menu_camera.look_at_target = self
+	
+	if not is_menu_mode and not GlobalJuego.esta_pausado:
+		if GlobalJuego.fase_actual == GlobalJuego.FaseJuego.OLEADA:
+			timer_enemy.start()
+			print("[Mundo] timer_enemy iniciado en _ready")
 
 func enable_menu_mode() -> void:
 	"""Activar modo menú - NO pausa el juego"""

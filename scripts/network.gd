@@ -86,6 +86,12 @@ func _desconectar_señales_lobby() -> void:
 	if multiplayer.peer_disconnected.is_connected(_on_peer_disconnected_lobby):
 		multiplayer.peer_disconnected.disconnect(_on_peer_disconnected_lobby)
 
+# LIMPIEZA DE PEER
+func _asegurar_peer_offline() -> void:
+	if multiplayer.multiplayer_peer == null:
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		print("[Network] peer offline restaurado")
+
 func tube_create():
 	if _creando_sesion:
 		return
@@ -201,7 +207,7 @@ func _limpiar_multiplayer_peer() -> void:
 	
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	
 	# Recrear el ENetMultiplayerPeer para evitar que quede "sucio"
 	enet_peer = ENetMultiplayerPeer.new()
@@ -385,6 +391,17 @@ func iniciar_partida_un_jugador() ->void:
 			posicion = mundo.obtener_posicion_spawn(0, 1)
 		
 		crear_jugador_en_mundo(mundo, 1, username, posicion, id_pollo)
+		GlobalJuego.fase_actual = GlobalJuego.FaseJuego.OLEADA
+		GlobalJuego.esta_pausado = false
+		if mundo.has_method("reanudar_gameplay"):
+			mundo.reanudar_gameplay()
+		# Disparar el ciclo de fases en la UI del jugador
+		var ui = mundo.get_node_or_null("1").get_node_or_null("Player_UI") if mundo.get_node_or_null("1") else null
+		if ui and ui.has_method("iniciar_ciclo_de_fases"):
+			ui.iniciar_ciclo_de_fases()
+		# Arrancar el timer de enemigos
+		if mundo.has_method("reanudar_gameplay"):
+			mundo.reanudar_gameplay()
 
 
 # version simplificada de _cargar_mundo_local sin pantalla de carga ni notificar_listo
@@ -491,21 +508,19 @@ func crear_jugador_en_mundo(mundo: Node, peer_id: int, username: String, posicio
 		nameplate.text = username
 	
 	if jugador.has_method("crear_pollo_en_red"):
+		jugador.crear_pollo_en_red(id_pollo)
 		if GlobalJuego.un_jugador:
-			# Llamada local, sin RPC.
-			jugador.crear_pollo_en_red(id_pollo)
+			# Single: llamar directo, sin RPC
+			if mundo.has_method("reanudar_gameplay"):
+				mundo.reanudar_gameplay()
+			# Disparar el ciclo de fases en la UI
+			var ui = jugador.get_node_or_null("Player_UI")
+			if ui and ui.has_method("iniciar_ciclo_de_fases"):
+				ui.iniciar_ciclo_de_fases()
+			GlobalJuego.fase_actual = GlobalJuego.FaseJuego.OLEADA
 		else:
-			# Conservá acá el mecanismo que ya te funciona
-			# correctamente en multijugador.
-			jugador.crear_pollo_en_red(id_pollo)
-
-		#print(
-			#"Se solicitó crear el pollo ",
-			#id_pollo,
-			#" para el jugador ",
-			#jugador.name
-		#)
-		cambiar_fase_rpc.rpc(GlobalJuego.FaseJuego.OLEADA)
+			# Multi: por RPC como ya hacías
+			cambiar_fase_rpc.rpc(GlobalJuego.FaseJuego.OLEADA)
 	else:
 		push_warning("El jugador no tiene crear_pollo_en_red()")
 	
@@ -575,7 +590,7 @@ func _volver_al_menu_por_desconexion_host():
 	# Limpiar la conexión
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	
 	# volver al menú principal
 	await get_tree().create_timer(0.5).timeout
@@ -594,12 +609,13 @@ func leave_server():
 	_creando_sesion = false
 	GlobalJuego.en_pantalla_perder =false 
 	
-	if tube_enabled:
+	if tube_enabled and tube_client and tube_client.session_id != "":
 		tube_client.leave_session()
 		
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	
 	GlobalJuego.resetear_estado_partida()
 	await _limpiar_todo_antes_de_recargar()
 	get_tree().reload_current_scene()
@@ -664,7 +680,7 @@ func _on_timeout_conexion() -> void:
 	# Limpiar conexión
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	
 	GlobalSignal.error_conexion.emit(mensaje)
 
@@ -686,7 +702,7 @@ func _on_conexion_fallida():
 	# Limpiar conexión
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
-		multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	
 	GlobalSignal.error_conexion.emit(mensaje)
 

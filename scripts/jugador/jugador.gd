@@ -75,6 +75,9 @@ func _enter_tree() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func crear_pollo_en_red(tipo_elegido: int) -> void:
+	print("[Jugador] crear_pollo_en_red. estadoActual=", estadoActual, " tipo=", tipo_elegido)
+	estadoActual = Estado.OLEADA
+	ultimoEstado = Estado.OLEADA
 	var tipo_pollo_enum :PolloFactory.TipoPollo = tipo_elegido 
 	
 	#como es funcion static, puedo acceder a los datos que necesito
@@ -124,7 +127,7 @@ func crear_pollo_en_red(tipo_elegido: int) -> void:
 
 
 func _ready() -> void:
-	
+	print("[Jugador] _ready. name=", name, " un_jugador=", GlobalJuego.un_jugador, " estadoActual=", estadoActual, " authority=", get_multiplayer_authority())
 	add_to_group("Jugadores")
 	nameplate.text = name
 	player_ui.hide()
